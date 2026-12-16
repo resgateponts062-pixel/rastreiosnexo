@@ -19,12 +19,75 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Organize Android project structure
+      - name: Configure Gradle and Android project
         run: |
           mkdir -p app/src/main/java/com/exemplo/rastreiovpn
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
           touch app/proguard-rules.txt
+
+          printf 'org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nandroid.enableJetifier=true\n' > gradle.properties
+
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "RastreioExpressVPN"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.exemplo.rastreiovpn'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.exemplo.rastreiovpn"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              buildTypes {
+                  debug {
+                      minifyEnabled false
+                  }
+                  release {
+                      minifyEnabled false
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.txt'
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'com.google.android.material:material:1.11.0'
+              implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+          }
+          EOF
+
           [ -f AndroidManifest.xml ] && cp AndroidManifest.xml app/src/main/AndroidManifest.xml
           [ -f LocalVpnService.java ] && cp LocalVpnService.java app/src/main/java/com/exemplo/rastreiovpn/LocalVpnService.java
           [ -f MainActivity.java ] && cp MainActivity.java app/src/main/java/com/exemplo/rastreiovpn/MainActivity.java
